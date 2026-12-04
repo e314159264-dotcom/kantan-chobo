@@ -14,7 +14,26 @@ function propose(raw){const matches=rules.filter(([p,n])=>p.test(raw)&&cfg.categ
 let pending=null, queue=[], generation=0, scanning=false; const clear=()=>{generation++;queue=[];pending=null;$("receiptQueue").replaceChildren();$("receiptText").value="";$("receiptApply").disabled=true;}; function showQueue(){const q=$("receiptQueue");q.replaceChildren();queue.forEach((r,i)=>{const b=document.createElement("button");b.textContent=(i+1)+"："+(r.date||"日付不明")+" / "+(r.amount?yen(r.amount):"金額不明")+" / "+(r.store||"店名不明");b.onclick=()=>{if(busy||!cfg||r.book!==book())return;pending=r;$("receiptText").value=r.raw;$("receiptApply").disabled=false;$("receiptStatus").textContent="候補 "+(i+1)+"：原本と照合してください。";};q.append(b);});}function apply(){if(!pending||!cfg||pending.book!==book()||busy)return;if(edit||$("memo").value||$("amount").value){$("receiptStatus").textContent="入力中の取引を保存するか取り消してから利用してください。";return;}resetEntry();$("date").value=pending.date||"";$("amount").value=pending.amount??"";$("memo").value=pending.store;$("direction").value="expense";const c=cfg.categories.find(x=>x[1]===pending.category);$("category").value=c?c[0]:"";$("receiptStatus").textContent="日付・合計金額・用途・科目を原本と照合してから保存してください。";$("transaction").scrollIntoView();}
 $("receiptApply").onclick=apply;
 $("receiptParse").onclick=()=>{if(!cfg||busy)return;const r=extract($("receiptText").value);pending={...r,book:book(),category:propose(r.raw)};$("receiptStatus").textContent="候補："+(r.date||"日付不明")+" / "+(r.amount===null?"合計不明":yen(r.amount))+" / "+(pending.category||"科目要確認");$("receiptApply").disabled=false;};
-async function scan(files){if(!cfg||busy||scanning||!files.length)return;if(files.length>10){$("receiptStatus").textContent="一度に10枚まで選択してください。";return;}if(files.some(f=>f.size>20000000)){$("receiptStatus").textContent="20MB以下の画像を選択してください。";return;}const b=book(),user=uid;clear();const g=generation;scanning=true;let worker;try{if(!window.Tesseract)throw Error("OCR未読込");worker=await Tesseract.createWorker("jpn+eng",1);for(let i=0;i<files.length;i++){if(g!==generation||uid!==user||book()!==b||!cfg)break;$("receiptStatus").textContent=(i+1)+"/"+files.length+"枚を読み取り中";try{await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});const first=await worker.recognize(files[i]);if(g!==generation||uid!==user||book()!==b||!cfg)break;const image=await prepareImage(files[i]);await worker.setParameters({tessedit_pageseg_mode:"11",preserve_interword_spaces:"1"});const second=await worker.recognize(image);image.width=1;image.height=1;if(g!==generation||uid!==user||book()!==b||!cfg)break;const r=reconcile(extract(first.data.text),extract(second.data.text));queue.push({...r,book:b,category:propose(r.raw)});}catch(e){if(g===generation)queue.push({date:"",amount:null,store:"読み取り失敗",raw:"",book:b,category:""});}if(g===generation)showQueue();}if(g===generation)$("receiptStatus").textContent="2方式で照合しました。一致しない日付・金額・店名は空欄です。原本を確認してください。";}catch(e){if(g===generation)$("receiptStatus").textContent="読み取り失敗。iPhoneのテキスト認識から文字を貼り付けてください。";}finally{if(worker)await worker.terminate().catch(()=>{});scanning=false;$("receiptFile").value="";$("receiptMulti").value="";}}
+
+async function scan(files){if(!cfg||busy||scanning||!files.length)return;if(files.length>10||files.some(f=>f.size>20000000)){$("receiptStatus").textContent="10枚まで、各20MB以下で選択してください。";return;}
+if(edit||$("memo").value||$("amount").value){$("receiptStatus").textContent="入力中の取引を保存または取り消してください。";return;}
+const b=book(),user=uid;clear();const g=generation;scanning=true;let engine;const active=()=>g===generation&&uid===user&&book()===b&&!!cfg;
+try{$("receiptStatus").textContent="日本語認識モデルを準備中（初回はダウンロードが必要）";
+const {PaddleOCR}=await import("https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm");
+engine=await PaddleOCR.create({lang:"japan",ocrVersion:"PP-OCRv6",textDetectionBatchSize:1,textRecognitionBatchSize:1,ortOptions:{backend:"wasm",numThreads:1}});
+for(let i=0;i<files.length&&active();i++){
+$("receiptStatus").textContent=(i+1)+"/"+files.length+"枚を解析中";
+try{const image=await prepareImage(files[i]);let result;try{[result]=await engine.predict(image,{textDetLimitSideLen:1600,textDetLimitType:"max",textRecScoreThresh:0.75});}finally{image.width=1;image.height=1;}
+if(!active())break;
+const items=(result?.items||[]).filter(x=>typeof x.text==="string"&&Number(x.score)>=0.75);
+const raw=items.map(x=>x.text).join("\n");if(!raw.trim())throw Error("認識結果なし");
+const r=extract(raw);queue.push({...r,book:b,category:propose(r.raw)});
+}catch(e){if(active())queue.push({date:"",amount:null,store:"読み取り失敗",raw:"",book:b,category:""});}
+if(active())showQueue();}
+if(active()){$("receiptStatus").textContent="解析終了。原本と日付・金額・科目を照合してください。";if(queue.length===1&&queue[0].raw){pending=queue[0];$("receiptText").value=pending.raw;$("receiptApply").disabled=false;apply();}}
+}catch(e){if(active())$("receiptStatus").textContent="新しい認識エンジンを起動できませんでした。通信環境を確認し再試行してください。 ("+String(e.message||e).slice(0,180)+")";}
+finally{if(engine)try{await engine.dispose();}catch(e){}scanning=false;$("receiptFile").value="";$("receiptMulti").value="";}}
+window.choboScanReceipt=scan;
 $("receiptFile").onchange=()=>scan(Array.from($("receiptFile").files));
 $("receiptMulti").onchange=()=>scan(Array.from($("receiptMulti").files));
 
