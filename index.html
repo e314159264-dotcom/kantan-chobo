@@ -47,7 +47,7 @@ placeholder="もう一度入力"
 autocomplete="new-password" required>
 <button>パスワードを保存</button>
 </form>
-<section id="ledgerUI" hidden><button id="logout">ログアウト</button><label>帳簿<select id="book"><option value="personal">小林淳</option><option value="company">株式会社小林</option></select></label><label>対象月<input type="month" id="month"></label><button id="reload">最新データを取得</button><p id="status"></p><div id="summary"></div><form id="transaction"><h2 id="formTitle">取引登録</h2><label>日付<input type="date" id="date" required></label><label>勘定科目<select id="category"></select></label><label>摘要<input id="memo" required maxlength="300"></label><label>区分<select id="direction"><option value="expense">出金</option><option value="income">入金</option></select></label><label>金額（円）<input type="number" id="amount" required min="1" max="999999999999" step="1"></label><button>保存</button><button type="button" id="cancel">入力取消</button></form><h2>取引一覧</h2><div id="transactions"></div><button id="csv">Excel用CSV保存</button><button id="print">印刷・PDF保存</button><button id="backup">バックアップ保存</button><p>試験版：本番データ登録前にアクセス制限を検証してください。</p></section><p id="message" role="status"></p>
+<section id="ledgerUI" hidden><button id="logout">ログアウト</button><label>帳簿<select id="book"><option value="personal">小林淳</option><option value="company">株式会社小林</option></select></label><label>対象月<input type="month" id="month"></label><button id="reload">最新データを取得</button><p id="status"></p><div id="summary"></div><section id="receipt"><h2>領収書から入力</h2><p>写真は端末内で文字認識します。初回は認識用データの取得が必要です。</p><label>領収書を撮影・選択<input id="receiptFile" type="file" accept="image/*" capture="environment"></label><p id="receiptStatus" role="status"></p><label>読み取った文字（修正可能）<textarea id="receiptText" rows="5" style="width:100%;font-size:16px"></textarea></label><button id="receiptParse">文字から候補を作成</button><button id="receiptApply" disabled>取引入力欄に反映</button></section><form id="transaction"><h2 id="formTitle">取引登録</h2><label>日付<input type="date" id="date" required></label><label>勘定科目<select id="category"></select></label><label>摘要<input id="memo" required maxlength="300"></label><label>区分<select id="direction"><option value="expense">出金</option><option value="income">入金</option></select></label><label>金額（円）<input type="number" id="amount" required min="1" max="999999999999" step="1"></label><button>保存</button><button type="button" id="cancel">入力取消</button></form><h2>取引一覧</h2><div id="transactions"></div><button id="csv">Excel用CSV保存</button><button id="print">印刷・PDF保存</button><button id="backup">バックアップ保存</button><p>試験版：本番データ登録前にアクセス制限を検証してください。</p></section><p id="message" role="status"></p>
 </main><div id="paper"></div>
 <script>
 const url="https://gvpwvvjlhqlxovchnanr.supabase.co";
@@ -154,5 +154,5 @@ el("reset").onsubmit=async e=>{
  }
 };
 </script>
-<script src="ledger.js"></script></body>
+<script src="ledger.js"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script><script src="receipt.js"></script></body>
 </html>
