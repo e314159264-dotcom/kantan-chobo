@@ -18,7 +18,8 @@ button{background:#306653;color:white;
 font-weight:bold}
 button:disabled{opacity:.5}
 [hidden]{display:none!important}
-</style>
+main{max-width:750px}label{display:block;font-weight:bold}select{width:100%;font-size:16px;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px;background:white}.row{padding:12px;border-bottom:1px solid #ccc}.row button{width:auto;margin-right:8px}#summary{background:#edf5f0;padding:12px;border-radius:8px}#paper{display:none}@page{size:A4 landscape;margin:7mm}@media print{main{display:none}#paper{display:block}body{padding:0;background:white;color:black}table{border-collapse:collapse;width:100%;font-size:8pt}th,td{border:1px solid #333;padding:2px;overflow-wrap:anywhere}tr{break-inside:avoid}}</style>
+<meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 <main>
@@ -46,8 +47,8 @@ placeholder="もう一度入力"
 autocomplete="new-password" required>
 <button>パスワードを保存</button>
 </form>
-<p id="message" role="status"></p>
-</main>
+<section id="ledgerUI" hidden><button id="logout">ログアウト</button><label>帳簿<select id="book"><option value="personal">小林淳</option><option value="company">株式会社小林</option></select></label><label>対象月<input type="month" id="month"></label><button id="reload">最新データを取得</button><p id="status"></p><div id="summary"></div><form id="transaction"><h2 id="formTitle">取引登録</h2><label>日付<input type="date" id="date" required></label><label>勘定科目<select id="category"></select></label><label>摘要<input id="memo" required maxlength="300"></label><label>区分<select id="direction"><option value="expense">出金</option><option value="income">入金</option></select></label><label>金額（円）<input type="number" id="amount" required min="1" max="999999999999" step="1"></label><button>保存</button><button type="button" id="cancel">入力取消</button></form><h2>取引一覧</h2><div id="transactions"></div><button id="csv">Excel用CSV保存</button><button id="print">印刷・PDF保存</button><button id="backup">バックアップ保存</button><p>試験版：本番データ登録前にアクセス制限を検証してください。</p></section><p id="message" role="status"></p>
+</main><div id="paper"></div>
 <script>
 const url="https://gvpwvvjlhqlxovchnanr.supabase.co";
 const key="sb_publishable_5Q1dPIKNSOcXK5MleZpQ8w_3Tpcicmp";
@@ -114,7 +115,7 @@ el("login").onsubmit=async e=>{
  "POST",{email:el("email").value,
  password:el("password").value});
  await member(data.access_token,data.user);
- msg.textContent="ログイン・利用者確認に成功しました。";
+ await startLedger(data);
  }catch(e){
  msg.textContent=e.message;
  }finally{
@@ -153,5 +154,5 @@ el("reset").onsubmit=async e=>{
  }
 };
 </script>
-</body>
+<script src="ledger.js"></script></body>
 </html>
