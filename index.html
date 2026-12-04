@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>かんたん帳簿</title>
+<style>
+body {
+  background: #f0f4f5;
+  font-family: sans-serif;
+  padding: 20px;
+  color: #203344;
+}
+main {
+  max-width: 480px;
+  margin: auto;
+  padding: 24px;
+  background: white;
+  border-radius: 16px;
+}
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  margin: 8px 0;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+button {
+  background: #306653;
+  color: white;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>かんたん帳簿</h1>
+<p>許可された利用者専用</p>
+<form id="login">
+<input id="email" type="email"
+placeholder="メールアドレス"
+autocomplete="username" required>
+<input id="password" type="password"
+placeholder="パスワード"
+autocomplete="current-password" required>
+<button id="submit">ログイン</button>
+</form>
+<p id="message" role="status"></p>
+</main>
+<script>
+const url =
+"https://gvpwvvjlhqlxovchnanr.supabase.co";
+const key =
+"sb_publishable_5Q1dPIKNSOcXK5MleZpQ8w_3Tpcicmp";
+
+document.getElementById("login")
+.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const msg = document.getElementById("message");
+  const btn = document.getElementById("submit");
+  const pw = document.getElementById("password");
+  btn.disabled = true;
+  msg.textContent = "接続を確認しています...";
+  try {
+    const response = await fetch(
+      url + "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: {
+          apikey: key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: pw.value
+        })
+      }
+    );
+    const data = await response.json();
+    pw.value = "";
+    if (!response.ok || !data.access_token) {
+      throw new Error("ログインできませんでした。");
+    }
+    const check = await fetch(
+      url + "/rest/v1/ledger_members?select=user_id",
+      {
+        headers: {
+          apikey: key,
+          Authorization: "Bearer " + data.access_token
+        }
+      }
+    );
+    if (!check.ok) {
+      throw new Error("アクセス権を確認できません。");
+    }
+    const members = await check.json();
+    if (!members.some(m => m.user_id === data.user.id)) {
+      throw new Error("利用が許可されていません。");
+    }
+    msg.textContent = "ログイン・利用者確認に成功しました。";
+  } catch (error) {
+    pw.value = "";
+    msg.textContent = error.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
